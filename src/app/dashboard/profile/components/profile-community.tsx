@@ -11,11 +11,7 @@ export function ProfileCommunity() {
   const [stats, setStats] = useState<any>(null);
   const [activities, setActivities] = useState<any[]>([]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  async function loadData() {
     setLoading(true);
     try {
       const [statsResult, activityResult] = await Promise.all([
@@ -35,7 +31,11 @@ export function ProfileCommunity() {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const formatActivityAction = (action: string) => {
     const actionMap: Record<string, string> = {

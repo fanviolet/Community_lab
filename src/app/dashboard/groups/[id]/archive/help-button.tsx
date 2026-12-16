@@ -23,7 +23,7 @@ export function HelpButton() {
             <p className="font-medium">Kho lưu trữ dự án</p>
             <p className="text-sm">Mục này hiển thị các dự án đã lưu trữ của cộng đồng.</p>
             <p className="text-sm">• Nhấn vào dự án để xem chi tiết</p>
-            <p className="text-sm">• Sử dụng nút "Quay lại" để trở về danh sách dự án</p>
+            <p className="text-sm">• Sử dụng nút &quot;Quay lại&quot; để trở về danh sách dự án</p>
           </div>
         </TooltipContent>
       </Tooltip>

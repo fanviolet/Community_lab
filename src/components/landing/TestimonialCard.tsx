@@ -38,7 +38,7 @@ export function TestimonialCard({ avatar, name, role, quote, avatarColor = "bg-p
         </div>
       </div>
       <blockquote className="text-sm leading-relaxed text-muted-foreground">
-        "{quote}"
+        &ldquo;{quote}&rdquo;
       </blockquote>
     </motion.article>
   );

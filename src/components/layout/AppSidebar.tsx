@@ -19,6 +19,7 @@ import {
   ChevronDown,
   LayoutDashboard,
   Sparkles,
+  FileText,
 } from "lucide-react";
 
 interface AppSidebarProps {
@@ -179,6 +180,14 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
             label={t("navigation.community")}
             pathname={pathname}
             isActive={pathname === "/dashboard/groups" && !isInGroupContext}
+            onClick={onClose}
+          />
+          <SidebarNavItem
+            href="/dashboard/documents"
+            icon={FileText}
+            label={t("navigation.documents")}
+            pathname={pathname}
+            isActive={pathname === "/dashboard/documents" || pathname.startsWith("/dashboard/documents/")}
             onClick={onClose}
           />
           <SidebarNavItem

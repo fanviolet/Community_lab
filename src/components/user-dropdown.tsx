@@ -23,11 +23,7 @@ export function UserDropdown() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [profile, setProfile] = useState<any>(null);
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
-
-  const loadProfile = async () => {
+  async function loadProfile() {
     try {
       const {
         data: { user },
@@ -46,7 +42,11 @@ export function UserDropdown() {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
 
   const handleLogout = async () => {
     setLoggingOut(true);

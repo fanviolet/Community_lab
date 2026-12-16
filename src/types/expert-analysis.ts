@@ -84,6 +84,4 @@ export interface CreateScorecardInput {
   notes?: string | null;
 }
 
-export interface UpdateScorecardInput extends Partial<CreateScorecardInput> {
-  // No additional properties
-}
+export type UpdateScorecardInput = Partial<CreateScorecardInput>;

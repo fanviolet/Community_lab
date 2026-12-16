@@ -1,10 +1,10 @@
 # Hướng dẫn cấu hình API Keys
 
-Đã tạo file `.env.local` và cập nhật thông báo lỗi thân thiện hơn.
+Tạo `.env.local` từ file `.env.example` và điền các giá trị của môi trường tương ứng.
 
 ## Cấu hình hiện tại
 
-File `.env.local` đã được tạo với các biến môi trường cần thiết:
+Các biến môi trường sử dụng trong dự án:
 
 ```env
 # Supabase Configuration
@@ -14,6 +14,16 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Gemini AI Configuration
 GEMINI_API_KEY=your-gemini-api-key
+
+# Public application origin (used for PayOS return/cancel URLs)
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# PayOS credentials (server-side only)
+PAYOS_CLIENT_ID=your-payos-client-id
+PAYOS_API_KEY=your-payos-api-key
+PAYOS_CHECKSUM_KEY=your-payos-checksum-key
+# Optional
+PAYOS_PARTNER_CODE=your-payos-partner-code
 ```
 
 ## Cách lấy API Keys
@@ -46,7 +56,19 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
 GEMINI_API_KEY=your-gemini-api-key-here
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+### PayOS Checkout
+
+1. Create a PayOS channel for the target environment and obtain `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, and `PAYOS_CHECKSUM_KEY` from its credentials page.
+2. Set those variables only in the server environment. Never prefix PayOS keys or `SUPABASE_SERVICE_ROLE_KEY` with `NEXT_PUBLIC_`.
+3. Configure the channel webhook URL as `https://<your-app-host>/api/billing/payos/webhook`.
+4. Apply the billing migrations to Supabase Staging before trying checkout. The checkout endpoint uses the plan catalog price and creates a PayOS payment link; client-supplied amounts are ignored.
+5. Set `NEXT_PUBLIC_APP_URL` to the canonical app origin. Production requires HTTPS.
+6. Confirm with PayOS how to run a non-settling test in your channel before any end-to-end payment. The project tests verify a signed SDK fixture locally, but do not make a payment or prove live checkout/webhook delivery.
+
+The official `@payos/node` SDK reads credentials server-side. The PayOS checkout URL is returned to the authenticated browser; the API key, checksum key, and service-role key are never returned.
 
 ## Khởi động lại server
 
@@ -107,6 +129,5 @@ Sau khi cấu hình, test bằng cách:
 
 ## File đã tạo/sửa
 
-1. ✅ `.env.local` - File cấu hình môi trường mới
-2. ✅ `src/lib/ai/gemini.ts` - Cập nhật thông báo lỗi thân thiện hơn
-3. ✅ `API_KEY_SETUP_GUIDE.md` - Hướng dẫn này
+1. `.env.example` - Placeholder cho cấu hình môi trường
+2. `API_KEY_SETUP_GUIDE.md` - Hướng dẫn cấu hình

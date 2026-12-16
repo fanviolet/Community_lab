@@ -3,22 +3,13 @@
  * This file has NO "use client" directive, so it can be used in Server Components.
  */
 
+import vi from "../messages/vi.json";
+
 type TranslationDictionary = Record<string, any>;
 
 // Initialize with default Vietnamese translations so server components
 // can render translated strings before the client-side provider runs.
-// This keeps behavior stable and is the smallest safe localization fix.
-let currentDictionary: TranslationDictionary | null = null;
-
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const vi = require("../messages/vi.json");
-  if (vi) {
-    currentDictionary = vi as TranslationDictionary;
-  }
-} catch (err) {
-  // If loading fails, leave dictionary null — client will set it later.
-}
+let currentDictionary: TranslationDictionary | null = vi as TranslationDictionary;
 
 export function setTranslationDictionary(dictionary: TranslationDictionary) {
   currentDictionary = dictionary;

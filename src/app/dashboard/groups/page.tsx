@@ -66,7 +66,7 @@ export default async function GroupsPage() {
               <Users className="mx-auto size-10 text-muted-foreground mb-3" />
               <h3 className="text-base font-medium mb-2">No groups yet</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                You haven't joined any communities. Browse public groups below to request access.
+                You haven&apos;t joined any communities. Browse public groups below to request access.
               </p>
               <Button asChild variant="outline" size="sm">
                 <Link href="#discover">Explore Communities</Link>

@@ -73,6 +73,10 @@ export default async function InsightsPage() {
     [];
 
   // Calculate decision support metrics
+  // Server component: compute the rolling 7-day cutoff once per request.
+  // eslint-disable-next-line react-hooks/purity -- Date.now() runs once during server render here.
+  const weekAgoCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
   const highPriorityInsights = insightCards.filter(
     (card: any) => card.priority === "high" || card.priority === "urgent",
   );
@@ -178,7 +182,7 @@ export default async function InsightsPage() {
                     insightCards.filter(
                       (c: any) =>
                         new Date(c.generatedAt) >
-                        new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+                        new Date(weekAgoCutoff),
                     ).length
                   }
                 </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { redirect, Suspense } from "next/navigation";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { t } from "@/lib/translate";
 import {
   Card,

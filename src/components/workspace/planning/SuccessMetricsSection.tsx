@@ -48,7 +48,7 @@ export default function SuccessMetricsSection({
 
       {value.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Chưa có thước đo nào. Nhấn "Thêm" để tạo thước đo thành công.
+          Chưa có thước đo nào. Nhấn &ldquo;Thêm&rdquo; để tạo thước đo thành công.
         </p>
       )}
 

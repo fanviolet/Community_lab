@@ -10,6 +10,7 @@ import {
   requireProjectPermission,
 } from "@/lib/rbac-server";
 import { resolveActiveGroupId } from "@/lib/groups/server";
+import { getPersonalOrganizationId } from "@/lib/billing/entitlement";
 import type { ActionResult } from "./workspace-types";
 
 // ============================================================================
@@ -86,6 +87,30 @@ export async function createProject(formData: FormData): Promise<ActionResult> {
 
   const { supabase, user } = await getSupabaseClient();
 
+  let billingOrgId: string;
+  try {
+    billingOrgId = await getPersonalOrganizationId(supabase, user.id);
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unable to resolve billing organization.",
+    };
+  }
+
+  const { data: projectLimit, error: limitError } = await supabase.rpc(
+    "check_project_limit",
+    { p_organization_id: billingOrgId },
+  );
+  if (limitError) {
+    return { success: false, error: limitError.message };
+  }
+  if (!projectLimit?.allowed) {
+    return {
+      success: false,
+      error: `Project limit reached (${projectLimit?.used ?? 0}/${projectLimit?.limit ?? 0}).`,
+    };
+  }
+
   const groupId = await resolveActiveGroupId(user.id);
   if (!groupId) {
     return {
@@ -107,6 +132,7 @@ export async function createProject(formData: FormData): Promise<ActionResult> {
     description: description || null,
     status: "active",
     group_id: groupId,
+    billing_org_id: billingOrgId,
   };
 
   if (startDateRaw) {

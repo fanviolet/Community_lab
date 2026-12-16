@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getProfile } from "./actions";
 import { ProfileOverview } from "./components/profile-overview";
 import { ProfileCommunity } from "./components/profile-community";
 import { ProfileAccount } from "./components/profile-account";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Users, Shield } from "lucide-react";
+import { User, Users, Shield, CreditCard } from "lucide-react";
 
 export default async function ProfilePage() {
   const { profile, error } = await getProfile();
@@ -38,6 +38,12 @@ export default async function ProfilePage() {
           <TabsTrigger value="account">
             <Shield className="mr-2 h-4 w-4" />
             Tài khoản
+          </TabsTrigger>
+          <TabsTrigger value="billing" asChild>
+            <Link href="/dashboard/billing">
+              <CreditCard className="mr-2 h-4 w-4" />
+              Thanh toán
+            </Link>
           </TabsTrigger>
         </TabsList>
 
