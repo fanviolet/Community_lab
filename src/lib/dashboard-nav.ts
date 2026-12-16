@@ -298,4 +298,5 @@ export const dashboardPageTitles: Record<string, string> = {
   "/dashboard/admin/recommended-tools": "Recommended Tools",
   "/dashboard/archive": "Lưu trữ",
   "/dashboard/groups/archive": "Kho lưu trữ cộng đồng",
+  "/dashboard/documents": "Tài liệu của tôi",
 };
