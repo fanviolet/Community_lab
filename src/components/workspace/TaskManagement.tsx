@@ -122,7 +122,7 @@ const TaskItem = memo(function TaskItem({
   isLeader: boolean;
   isPending: boolean;
   editingTask: Task | null;
-  onEdit: (task: Task) => void;
+  onEdit: (task: Task | null) => void;
   onDelete: (taskId: string) => void;
   onToggleComplete: (task: Task) => void;
 }) {

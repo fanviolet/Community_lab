@@ -7,6 +7,7 @@ import { generateGeminiText } from "@/lib/ai/gemini";
 import { VIETNAMESE_SYSTEM_PROMPT } from "@/lib/ai/system-prompt";
 import { createAuthenticatedContext, hasPermission } from "@/lib/rbac";
 import { forbiddenResponse, getProfileRole } from "@/lib/rbac-server";
+import { getPersonalOrganizationId, reserveAIQuota, completeAIUsage } from "@/lib/billing/entitlement";
 import type { AIInsight } from "@/types/ai-insight";
 
 function isAIInsight(value: unknown): value is AIInsight {
@@ -142,6 +143,25 @@ export async function POST(request: Request) {
           }
      }
 
+          let organizationId: string;
+          let idempotencyKey: string;
+          try {
+               organizationId = await getPersonalOrganizationId(supabase, user.id);
+               idempotencyKey = request.headers.get("Idempotency-Key") || crypto.randomUUID();
+               const quota = await reserveAIQuota(supabase, organizationId, "insights", idempotencyKey);
+               if (!quota.allowed) {
+                    return NextResponse.json(
+                         { error: "AI quota unavailable.", reason: quota.reason, limit: quota.limit, used: quota.used },
+                         { status: 429 },
+                    );
+               }
+          } catch (error) {
+               return NextResponse.json(
+                    { error: error instanceof Error ? error.message : "Unable to verify AI quota." },
+                    { status: 403 },
+               );
+          }
+
      const { count: voteCount } = await supabase
           .from("problem_votes")
           .select("*", { count: "exact", head: true })
@@ -168,6 +188,7 @@ export async function POST(request: Request) {
      });
 
      if (!geminiResult.ok) {
+          await completeAIUsage(supabase, organizationId, "insights", idempotencyKey, "failed");
           return NextResponse.json(
                { error: geminiResult.error },
                { status: geminiResult.status }
@@ -177,6 +198,7 @@ export async function POST(request: Request) {
      const insight = extractInsightFromContent(geminiResult.text);
 
      if (!insight) {
+          await completeAIUsage(supabase, organizationId, "insights", idempotencyKey, "failed");
           return NextResponse.json(
                { error: "Gemini returned an invalid AI insight payload." },
                { status: 502 }
@@ -192,11 +214,14 @@ export async function POST(request: Request) {
           .eq("id", problemId);
 
      if (updateError) {
+          await completeAIUsage(supabase, organizationId, "insights", idempotencyKey, "failed");
           return NextResponse.json(
                { error: "Unable to cache AI insight in the database." },
                { status: 500 }
           );
      }
+
+     await completeAIUsage(supabase, organizationId, "insights", idempotencyKey, "success");
 
      return NextResponse.json({ insight });
 }

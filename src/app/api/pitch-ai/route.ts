@@ -7,6 +7,7 @@ import { generateGeminiText } from "@/lib/ai/gemini";
 import { VIETNAMESE_SYSTEM_PROMPT } from "@/lib/ai/system-prompt";
 import { createAuthenticatedContext, hasPermission } from "@/lib/rbac";
 import { forbiddenResponse, getProfileRole } from "@/lib/rbac-server";
+import { getPersonalOrganizationId, reserveAIQuota, completeAIUsage } from "@/lib/billing/entitlement";
 
 interface PitchAIRequest {
   pitchId: string;
@@ -258,6 +259,29 @@ export async function POST(request: Request) {
     );
   }
 
+  // Reserve quota only after the request is known to be valid, otherwise a
+  // 404/403 would permanently consume one credit.
+  let organizationId: string;
+  let idempotencyKey: string;
+  try {
+    organizationId = await getPersonalOrganizationId(supabase, user.id);
+    idempotencyKey =
+      request.headers.get("Idempotency-Key") ||
+      crypto.randomUUID();
+    const quota = await reserveAIQuota(supabase, organizationId, "pitch", idempotencyKey);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: "AI quota unavailable.", reason: quota.reason, limit: quota.limit, used: quota.used },
+        { status: 429 },
+      );
+    }
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unable to verify AI quota." },
+      { status: 403 },
+    );
+  }
+
   // Combine pitch data with form data
   const content = pitch.pitch_content?.[0] || {};
   const data = {
@@ -278,6 +302,7 @@ export async function POST(request: Request) {
     });
 
     if (!geminiResult.ok) {
+      await completeAIUsage(supabase, organizationId, "pitch", idempotencyKey, "failed");
       return NextResponse.json(
         { error: geminiResult.error },
         { status: geminiResult.status }
@@ -304,8 +329,11 @@ export async function POST(request: Request) {
       console.error("Error storing AI analysis:", insertError);
     }
 
+    await completeAIUsage(supabase, organizationId, "pitch", idempotencyKey, "success");
+
     return NextResponse.json({ result: parsed });
   } catch (error) {
+    await completeAIUsage(supabase, organizationId, "pitch", idempotencyKey, "failed");
     console.error("Error in pitch AI:", error);
     return NextResponse.json(
       { error: "Failed to generate AI assistance." },

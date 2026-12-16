@@ -10,6 +10,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isFeatureEnabled, getDisabledFeatureMessage } from "@/lib/feature-flags";
 import { generateGeminiText } from "@/lib/ai/gemini";
+import { getPersonalOrganizationId, reserveAIQuota, completeAIUsage } from "@/lib/billing/entitlement";
 
 interface WorkflowAIRequest {
   projectTitle: string;
@@ -98,7 +99,7 @@ function buildProjectContext(data: WorkflowAIRequest): ProjectContext {
 /**
  * Parse JSON response from AI, handling common formatting issues
  */
-function parseAIResponse(content: string): any {
+function parseAIResponse(content: string): unknown {
   // Try to extract JSON from markdown code blocks
   const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
   const jsonStr = jsonMatch ? jsonMatch[1] : content;
@@ -175,6 +176,25 @@ export async function POST(request: Request) {
     );
   }
 
+  let organizationId: string;
+  let idempotencyKey: string;
+  try {
+    organizationId = await getPersonalOrganizationId(supabase, user.id);
+    idempotencyKey = request.headers.get("Idempotency-Key") || crypto.randomUUID();
+    const quota = await reserveAIQuota(supabase, organizationId, "workflow", idempotencyKey);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: "AI quota unavailable.", reason: quota.reason, limit: quota.limit, used: quota.used },
+        { status: 429 },
+      );
+    }
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unable to verify AI quota." },
+      { status: 403 },
+    );
+  }
+
   // Build project context and prompt
   const projectContext = buildProjectContext(body);
   const prompt = buildWorkflowGenerationPrompt(projectContext);
@@ -189,6 +209,7 @@ export async function POST(request: Request) {
     });
 
     if (!geminiResult.ok) {
+      await completeAIUsage(supabase, organizationId, "workflow", idempotencyKey, "failed");
       return NextResponse.json(
         { error: geminiResult.error },
         { status: geminiResult.status }
@@ -201,6 +222,7 @@ export async function POST(request: Request) {
     const parsed = parseAIResponse(content);
 
     if (!parsed) {
+      await completeAIUsage(supabase, organizationId, "workflow", idempotencyKey, "failed");
       return NextResponse.json(
         { error: "Failed to parse AI response as JSON. Please try again." },
         { status: 500 }
@@ -221,6 +243,7 @@ export async function POST(request: Request) {
     const validation = validateAIWorkflowResponse(parsed, validationRequirements);
 
     if (!validation.valid) {
+      await completeAIUsage(supabase, organizationId, "workflow", idempotencyKey, "failed");
       console.error("[workflow-ai] Validation errors:", validation.errors);
       return NextResponse.json(
         { 
@@ -233,9 +256,11 @@ export async function POST(request: Request) {
 
     // Convert to our internal format
     const result: AIWorkflowResult = validation.sanitized as AIWorkflowResult;
+    await completeAIUsage(supabase, organizationId, "workflow", idempotencyKey, "success");
 
     return NextResponse.json({ result });
   } catch (error) {
+    await completeAIUsage(supabase, organizationId, "workflow", idempotencyKey, "failed");
     console.error("Error in workflow AI:", error);
     return NextResponse.json(
       { error: "Failed to generate AI workflow." },

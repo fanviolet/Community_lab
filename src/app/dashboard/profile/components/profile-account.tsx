@@ -36,11 +36,7 @@ export function ProfileAccount({ profile }: ProfileAccountProps) {
     confirm_password: "",
   });
 
-  useEffect(() => {
-    loadNotificationPreferences();
-  }, []);
-
-  const loadNotificationPreferences = async () => {
+  async function loadNotificationPreferences() {
     try {
       const result = await getNotificationPreferences();
       if (result.prefs) {
@@ -58,7 +54,11 @@ export function ProfileAccount({ profile }: ProfileAccountProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    loadNotificationPreferences();
+  }, []);
 
   const handleSaveNotifications = async () => {
     setLoadingSaving(true);

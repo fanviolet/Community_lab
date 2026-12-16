@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { getPersonalOrganizationId } from "@/lib/billing/entitlement";
 import type { CreateProjectResult, PitchReviewResult } from "@/app/actions/project-types";
 
 async function getSupabaseClient() {
@@ -36,7 +38,7 @@ function parseDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-async function fetchProfileMeta(supabase: any, userId: string) {
+async function fetchProfileMeta(supabase: SupabaseClient, userId: string) {
   try {
     const { data, error } = await supabase
       .from("profiles")
@@ -99,10 +101,35 @@ export async function createProject(formData: FormData): Promise<CreateProjectRe
   }
   const profile = await fetchProfileMeta(supabase, user.id);
 
+  let billingOrgId: string;
+  try {
+    billingOrgId = await getPersonalOrganizationId(supabase, user.id);
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unable to resolve billing organization.",
+    };
+  }
+
+  const { data: projectLimit, error: limitError } = await supabase.rpc(
+    "check_project_limit",
+    { p_organization_id: billingOrgId },
+  );
+  if (limitError) {
+    return { success: false, error: limitError.message };
+  }
+  if (!projectLimit?.allowed) {
+    return {
+      success: false,
+      error: `Project limit reached (${projectLimit?.used ?? 0}/${projectLimit?.limit ?? 0}).`,
+    };
+  }
+
   const projectRow: Record<string, unknown> = {
     title,
     description: description || null,
     status: "active",
+    billing_org_id: billingOrgId,
   };
 
   if (startDate) {

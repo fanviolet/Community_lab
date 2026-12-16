@@ -46,6 +46,27 @@ export default function MentionAutocomplete({
         (user.username && user.username.toLowerCase().includes(searchTerm.toLowerCase())))
   );
 
+  // Select a user and insert mention
+  const selectUser = (user: MentionUser) => {
+    const mentionText = `@[${user.display_name || user.username || user.email}]`;
+
+    // Find the position of the last @ that triggered the autocomplete
+    const atIndex = value.lastIndexOf("@");
+    if (atIndex !== -1) {
+      const before = value.substring(0, atIndex);
+      const spaceIndex = value.indexOf(" ", atIndex);
+      const after = spaceIndex !== -1 ? value.substring(spaceIndex) : "";
+
+      // If cursor is at the end, add a space after mention
+      const newValue = before + mentionText + " " + after;
+      onChange(newValue);
+    } else {
+      onChange(value + mentionText + " ");
+    }
+
+    onClose();
+  };
+
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -72,29 +93,8 @@ export default function MentionAutocomplete({
           break;
       }
     },
-    [isOpen, filteredUsers, selectedIndex, onClose]
+    [isOpen, filteredUsers, selectedIndex, onClose, selectUser]
   );
-
-  // Select a user and insert mention
-  const selectUser = (user: MentionUser) => {
-    const mentionText = `@[${user.display_name || user.username || user.email}]`;
-    
-    // Find the position of the last @ that triggered the autocomplete
-    const atIndex = value.lastIndexOf("@");
-    if (atIndex !== -1) {
-      const before = value.substring(0, atIndex);
-      const spaceIndex = value.indexOf(" ", atIndex);
-      const after = spaceIndex !== -1 ? value.substring(spaceIndex) : "";
-      
-      // If cursor is at the end, add a space after mention
-      const newValue = before + mentionText + " " + after;
-      onChange(newValue);
-    } else {
-      onChange(value + mentionText + " ");
-    }
-    
-    onClose();
-  };
 
   // Set up keyboard listener
   useEffect(() => {

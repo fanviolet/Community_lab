@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       .map((m: any) => m.user_id)
       .filter(Boolean);
 
-    let profilesById: Record<string, any> = {};
+    const profilesById: Record<string, any> = {};
     if (userIds.length > 0) {
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")

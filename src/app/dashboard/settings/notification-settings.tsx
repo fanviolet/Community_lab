@@ -35,11 +35,7 @@ export function NotificationSettings({ canManage }: NotificationSettingsProps) {
   const [saved, setSaved] = useState(false);
   const supabase = createClient();
 
-  useEffect(() => {
-    loadPreferences();
-  }, []);
-
-  const loadPreferences = async () => {
+  async function loadPreferences() {
     try {
       const {
         data: { user },
@@ -67,7 +63,11 @@ export function NotificationSettings({ canManage }: NotificationSettingsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    loadPreferences();
+  }, []);
 
   const handleSave = async () => {
     setSaving(true);

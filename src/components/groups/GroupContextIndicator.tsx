@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Building2, ChevronDown } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -113,7 +114,7 @@ export function GroupContextIndicator() {
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <a href="/dashboard/groups">Switch to different group</a>
+          <Link href="/dashboard/groups">Switch to different group</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -88,6 +88,35 @@ export default function DiscussionHub({ projectId, groupId }: DiscussionHubProps
   const threadMessagesEndRef = useRef<HTMLDivElement>(null);
   const supabase = createClient();
 
+  async function loadChannels() {
+    try {
+      const data = await getChannels(projectId, groupId);
+      setChannels(data);
+
+      // Auto-select project channel if available
+      if (projectId && data.length > 0) {
+        const projectChannel = data.find((c) => c.project_id === projectId);
+        setSelectedChannel(projectChannel || data[0]);
+      } else if (groupId && data.length > 0) {
+        const groupChannel = data.find((c) => (c as any).group_id === groupId);
+        setSelectedChannel(groupChannel || data[0]);
+      } else if (data.length > 0 && !selectedChannel) {
+        setSelectedChannel(data[0]);
+      }
+    } catch (error) {
+      console.error("Failed to load channels:", error);
+    }
+  }
+
+  async function loadMessages(channelId: string) {
+    try {
+      const data = await getMessages(channelId);
+      setMessages(data);
+    } catch (error) {
+      console.error("Failed to load messages:", error);
+    }
+  }
+
   // Load channels on mount
   useEffect(() => {
     loadChannels();
@@ -167,35 +196,6 @@ export default function DiscussionHub({ projectId, groupId }: DiscussionHubProps
   useEffect(() => {
     threadMessagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [threadMessages]);
-
-  const loadChannels = async () => {
-    try {
-      const data = await getChannels(projectId, groupId);
-      setChannels(data);
-
-      // Auto-select project channel if available
-      if (projectId && data.length > 0) {
-        const projectChannel = data.find((c) => c.project_id === projectId);
-        setSelectedChannel(projectChannel || data[0]);
-      } else if (groupId && data.length > 0) {
-        const groupChannel = data.find((c) => (c as any).group_id === groupId);
-        setSelectedChannel(groupChannel || data[0]);
-      } else if (data.length > 0 && !selectedChannel) {
-        setSelectedChannel(data[0]);
-      }
-    } catch (error) {
-      console.error("Failed to load channels:", error);
-    }
-  };
-
-  const loadMessages = async (channelId: string) => {
-    try {
-      const data = await getMessages(channelId);
-      setMessages(data);
-    } catch (error) {
-      console.error("Failed to load messages:", error);
-    }
-  };
 
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || isLoading) return;
